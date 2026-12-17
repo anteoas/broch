@@ -79,43 +79,53 @@
        (js-ratio (op (* na db) (* nb da))
                  (* da db))))))
 
+(defn weird? [n]
+  (or (and (core/number? n) (NaN? n))               ; how can something be a number and not a number? ask my nan
+      (infinite? n)))
+
 (defn rationalize
   "Make a number into a ratio"
   [n]
   #?(:clj (core/rationalize n)
      :cljs
-     (lowest-equiv-ratio
-      (cond
-        (ratio? n) n
-        (integer? n) (js-ratio n 1)
-        (str/includes? (str n) "e") (let [[num exp] (str/split (str n) #"e")
-                                          factor (math/pow 10 (abs* (js/Number exp)))]
-                                      (mul* (rationalize (js/Number num))
-                                            (if (neg? exp)
-                                              (js-ratio 1 factor)
-                                              (js-ratio factor 1))))
-        :else (let [d-str (second (str/split (str n) #"\."))]
-                (add* (rationalize (long n))
-                      (js-ratio (cond-> (js/Number d-str) (neg? n) (-))
-                                (reduce * (repeat (count d-str) 10)))))))))
+     (if (weird? n)
+       (throw (ex-info "n is either ##NaN or infinity, neither of which make sense to rationalize." {:n n}))
+       (lowest-equiv-ratio
+         (cond
+           (ratio? n) n
+           (integer? n) (js-ratio n 1)
+           (str/includes? (str n) "e") (let [[num exp] (str/split (str n) #"e")
+                                             factor (math/pow 10 (abs* (js/Number exp)))]
+                                         (mul* (rationalize (js/Number num))
+                                               (if (neg? exp)
+                                                 (js-ratio 1 factor)
+                                                 (js-ratio factor 1))))
+           :else (let [d-str (second (str/split (str n) #"\."))]
+                   (add* (rationalize (long n))
+                         (js-ratio (cond-> (js/Number d-str) (neg? n) (-))
+                                   (reduce * (repeat (count d-str) 10))))))))))
 
 #?(:cljs
    (extend-type JSRatio
      IEquiv
      (-equiv [this other]
        (cond
+         (weird? other) false
          (ratio? other) (and (= (->bigint (numer this)) (->bigint (numer other)))
                              (= (->bigint (denom this)) (->bigint (denom other))))
          (or (= js/Number (type other)) (= js/BigInt (type other))) (= this (rationalize other))
          :else false))
      IComparable
-     (-compare [this other] (let [other-r (rationalize other)
-                                  [na da] [(->bigint (numer this)) (->bigint (denom this))]
-                                  [nb db] [(->bigint (numer other-r)) (->bigint (denom other-r))]]
-                              (cond
-                                (= (* na db) (* nb da)) 0
-                                (< (* na db) (* nb da)) -1
-                                :else 1)))
+     (-compare [this other]
+       (cond
+         (infinite? other) (if (pos? other) -1 1)
+         :else (let [other-r (rationalize other)
+                     [na da] [(->bigint (numer this)) (->bigint (denom this))]
+                     [nb db] [(->bigint (numer other-r)) (->bigint (denom other-r))]]
+                 (cond
+                   (= (* na db) (* nb da)) 0
+                   (< (* na db) (* nb da)) -1
+                   :else 1))))
      ExactArithmetic
      (add* [this other] (do-in-common-ratio this (rationalize other) +))
      (sub* [this other] (do-in-common-ratio this (rationalize other) -))
@@ -150,10 +160,6 @@
              (ratio? n) (js-ratio (downcast (numer n)) (downcast (denom n)))
              (and (integer? n) (= n (->bigint (js/Number n)))) (js/Number n)
              :else n)))
-
-(defn weird? [n]
-  (or (and (core/number? n) (NaN? n))               ; how can something be a number and not a number? ask my nan
-      (infinite? n)))
 
 (defn- rational-op [a b op weird-op]
   (if (or (weird? a) (weird? b))
