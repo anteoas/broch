@@ -79,8 +79,9 @@
        (js-ratio (op (* na db) (* nb da))
                  (* da db))))))
 
-(defn rationalize [n]
+(defn rationalize
   "Make a number into a ratio"
+  [n]
   #?(:clj (core/rationalize n)
      :cljs
      (lowest-equiv-ratio
