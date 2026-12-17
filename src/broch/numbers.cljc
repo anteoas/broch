@@ -1,5 +1,5 @@
 (ns broch.numbers
-  (:refer-clojure :exclude [bigint abs ratio? rationalize integer? number?])
+  (:refer-clojure :exclude [bigint ratio? rationalize integer? number? min max])
   (:require #?@(:clj  [[clojure.core :as core]]
                 :cljs [[cljs.core :as core]
                        [cljs.math :as math]
@@ -38,10 +38,10 @@
 
 (defn ratio? [x]
   #?(:clj  (core/ratio? x)
-     :cljs (instance? JSRatio x)))
+     :cljs (satisfies? ExactArithmetic x)))
 
 (defn number? [x]
-  (or (clojure.core/number? x) (ratio? x)))
+  (or (core/number? x) (ratio? x)))
 
 (defn integer? [n]
   #?(:clj  (core/integer? n)
@@ -97,8 +97,8 @@
      IEquiv
      (-equiv [this other]
        (cond
-         (instance? JSRatio other) (and (= (->bigint (numer this)) (->bigint (numer other)))
-                                        (= (->bigint (denom this)) (->bigint (denom other))))
+         (ratio? other) (and (= (->bigint (numer this)) (->bigint (numer other)))
+                             (= (->bigint (denom this)) (->bigint (denom other))))
          (or (= js/Number (type other)) (= js/BigInt (type other))) (= this (rationalize other))
          :else false))
      IComparable
@@ -114,12 +114,12 @@
      (sub* [this other] (do-in-common-ratio this (rationalize other) -))
      (mul* [this other] (let [other-r (rationalize other)]
                           (lowest-equiv-ratio
-                           (js-ratio (* (->bigint (numer this)) (numer other-r))
-                                     (* (->bigint (denom this)) (denom other-r))))))
+                            (js-ratio (* (->bigint (numer this)) (numer other-r))
+                                      (* (->bigint (denom this)) (denom other-r))))))
      (div* [this other] (let [other-r (rationalize other)]
                           (lowest-equiv-ratio
-                           (js-ratio (* (->bigint (numer this)) (denom other-r))
-                                     (* (numer other-r) (->bigint (denom this)))))))))
+                            (js-ratio (* (->bigint (numer this)) (denom other-r))
+                                      (* (numer other-r) (->bigint (denom this)))))))))
 
 (defn upcast
   "Upcast to something with support for exact precision."
@@ -145,13 +145,29 @@
              :else n)))
 
 (defn weird? [n]
-  (or (and (clojure.core/number? n) (NaN? n))               ; how can something be a number and not a number? ask my nan
+  (or (and (core/number? n) (NaN? n))               ; how can something be a number and not a number? ask my nan
       (infinite? n)))
 
 (defn- rational-op [a b op weird-op]
   (if (or (weird? a) (weird? b))
     (weird-op a b)
     (downcast (op (upcast a) (upcast b)))))
+
+(defn compare* [a b]
+  #?(:clj (compare a b)
+     :cljs (if (and (core/number? a) (ratio? b))
+             (- (compare b a))
+             (compare a b))))
+
+(defn min
+  ([x] x)
+  ([x y] (if (<= (compare* x y) 0) x y))
+  ([x y & more] (reduce min (min x y) more)))
+
+(defn max
+  ([x] x)
+  ([x y] (if (<= 0 (compare* x y)) x y))
+  ([x y & more] (reduce max (max x y) more)))
 
 ;; API
 

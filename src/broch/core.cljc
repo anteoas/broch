@@ -152,12 +152,12 @@
 
 (defn min
   ([x] x)
-  ([x y] (impl/boxed-arithmetic x y clojure.core/min))
+  ([x y] (impl/boxed-arithmetic x y nums/min))
   ([x y & more] (reduce min (min x y) more)))
 
 (defn max
   ([x] x)
-  ([x y] (impl/boxed-arithmetic x y clojure.core/max))
+  ([x y] (impl/boxed-arithmetic x y nums/max))
   ([x y & more] (reduce max (max x y) more)))
 
 (defn <

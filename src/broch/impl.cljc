@@ -15,7 +15,7 @@
 (declare ->base)
 (defn- compare-quantities [x y]
   (if (same-measure? x y)
-    (compare (->base x) (->base y))
+    (nums/compare* (->base x) (->base y))
     (throw (ex-info (str "Cannot compare units of different measure. " (measure x) " and " (measure y) ".")
                     {:x x :y y}))))
 (defn- quantities-equal? [x y]
@@ -187,14 +187,14 @@
 (defn boxed-arithmetic [x y op]
   (assert (or (quantity? x) (number? x)) (or (quantity? y) (number? y)))
   (cond
-    (or (= op mul) (= op div))
+    (contains? #{mul div} op)
     (let [x (cond-> x (number? x) (unitless-quantity))
           y (cond-> y (number? y) (unitless-quantity))]
       (if (and (compatible? x y) (not (same-unit? x y)))
         (attempt-derivation x (convert y x) op)
         (attempt-derivation x y op)))
 
-    (or (= op add) (= op sub) (= op min) (= op max))
+    (contains? #{add sub nums/min nums/max} op)
     (cond
       (and (number? x) (number? y)) (op x y)
       (and (quantity? x) (number? y)) (quantity x (op (number x) y))

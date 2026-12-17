@@ -131,7 +131,11 @@
     (is (nil? (b/symbol (b// 1 3))))
     (is (= (b// 1 3) (b/num (b// 1 3))))
     (is (thrown? js/Error (b/with-num 1 (b// 1 3))))
-    (is (= (b// 4 3) (b/boxed #(b/+ % 1) (b// 1 3))))))
+    (is (= (b// 4 3) (b/boxed #(b/+ % 1) (b// 1 3))))
+    (is (= (b/kilograms 0) (b/max (b/kilograms 0) (b// (b/kilograms -1) 3))))
+    (is (= (b/kilograms 0) (b/min (b/kilograms 0) (b// (b/kilograms 1) 3))))
+    (is (b/< (b// (b/kilograms -1) 3) (b/kilograms 0)))
+    (is (b/> (b/kilograms 0) (b// (b/kilograms -1) 3)))))
 
 (deftest nil-handling
   (is (thrown? js/Error (b/measure nil)))
@@ -177,5 +181,5 @@
 
 
 (comment
- (run-tests)
- )
+  (run-tests)
+  )
