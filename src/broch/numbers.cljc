@@ -33,8 +33,14 @@
 (defn numer [^JSRatio r] (.-numerator r))
 (defn denom [^JSRatio r] (.-denominator r))
 
-(defn js-ratio [n m]
-  (->JSRatio (->bigint n) (->bigint m)))
+(defn js-ratio
+  "The sign is always kept in the numerator, since comparison and equality rely on a positive denominator."
+  [n m]
+  (let [n (->bigint n)
+        m (->bigint m)]
+    (if (neg? m)
+      (->JSRatio (- n) (- m))
+      (->JSRatio n m))))
 
 (defn ratio? [x]
   #?(:clj  (core/ratio? x)
