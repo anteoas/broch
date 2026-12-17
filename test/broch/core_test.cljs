@@ -47,9 +47,9 @@
 
 (deftest nicest
   (are [x y] (= x y)
-             [100 "NM"] (b/to-edn (b/nicest (b/meters 185200)))
-             [185.2 "km"] (b/to-edn (b/nicest (b/meters 185200) [b/meters b/kilometers]))
-             [0.1016 "m"] (b/to-edn (b/nicest #broch/quantity[1/3 "ft"] [b/feet b/meters])))
+    [100 "NM"] (b/to-edn (b/nicest (b/meters 185200)))
+    [185.2 "km"] (b/to-edn (b/nicest (b/meters 185200) [b/meters b/kilometers]))
+    [0.1016 "m"] (b/to-edn (b/nicest #broch/quantity[1/3 "ft"] [b/feet b/meters])))
   (is (thrown? ExceptionInfo (b/nicest (b/meters 1) [1]))))
 
 
@@ -84,11 +84,11 @@
     (is (= (b/kilograms-per-square-meter (b/kilograms-per-square-centimeter 10))
            (b// (b/kilograms 10) (b/square-meters (b/square-centimeters 1))))))
   (testing "finds closest option for composition without an unscaled unit"
-    (assert (not (get @impl/symbol-registry "NM/l"))) ; <- must not exist for this test to be valid
+    (assert (not (get @impl/symbol-registry "NM/l")))       ; <- must not exist for this test to be valid
     (b/defunit nautical-miles-per-cubic-meter :distance-per-volume "NM/m³" {b/nautical-miles 1 b/cubic-meters -1})
     (is (= "NM/m³" (b/symbol (b// (b/nautical-miles 3) (b/liters 1000)))))
 
-    (assert (not (get @impl/symbol-registry "cm/l"))) ; <- must not exist for this test to be valid
+    (assert (not (get @impl/symbol-registry "cm/l")))       ; <- must not exist for this test to be valid
     (b/defunit centimeters-per-deciliter :distance-per-volume "cm/dl" {b/centimeters 1 b/deciliters -1})
     (is (= "cm/dl" (b/symbol (b// (b/centimeters 1) (b/liters 10)))))))
 
