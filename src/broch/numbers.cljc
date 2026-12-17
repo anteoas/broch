@@ -38,9 +38,10 @@
   [n m]
   (let [n (->bigint n)
         m (->bigint m)]
-    (if (neg? m)
-      (->JSRatio (- n) (- m))
-      (->JSRatio n m))))
+    (cond
+      (= (->bigint 0) m) (throw (ex-info "Divide by zero" {:numerator n :denominator m}))
+      (neg? m) (->JSRatio (- n) (- m))
+      :else (->JSRatio n m))))
 
 (defn ratio? [x]
   #?(:clj  (core/ratio? x)

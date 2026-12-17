@@ -5,7 +5,7 @@
             [clojure.test :refer [deftest is are testing run-tests]]
             [cljs.reader :refer [read-string]]))
 
-(declare thrown?)
+(declare thrown? thrown-with-msg?)
 
 (def unit-fns (->> (ns-interns 'broch.core)
                    (filter (fn [[_ v]]
@@ -95,7 +95,25 @@
 (deftest comparison
   (is (= #broch/quantity[1000 "m"] #broch/quantity[1 "km"]))
   (is (b/< #broch/quantity[1 "ft"] #broch/quantity[1 "m"]))
-  (is (b/> #broch/quantity[1 "h"] #broch/quantity[1 "min"])))
+  (is (b/> #broch/quantity[1 "h"] #broch/quantity[1 "min"]))
+  (testing "numbers and ratios, in either order"
+    (doseq [unit [identity b/meters]
+            :let [third (unit (b// 1 3))
+                  half  (unit (b// 1 2))
+                  one   (unit 1)]]
+      (is (b/< third one))
+      (is (b/> one third))
+      (is (not (b/< one third)))
+      (is (not (b/> third one)))
+      (is (not (b/< third third)))
+      (is (not (b/> third third)))
+      (is (b/< third half one))
+      (is (b/> one half third))
+      (is (not (b/< third one half)))
+      (is (b/<= third third one))
+      (is (b/>= one third third))))
+  (testing "different measures can't be compared"
+    (is (thrown? js/Error (b/< (b/meters 1) (b/seconds 2))))))
 
 (deftest arithmetic
   (are [x y] (= x y)
@@ -142,7 +160,14 @@
     (is (= (b// -1 3) (b// 1 -3)))
     (is (= (b// 1 3) (b// -1 -3)))
     (is (b/< (b// (b/kilograms 1) -3) (b/kilograms 0)))
-    (is (= (b/kilograms 0) (b/max (b// (b/kilograms 1) -3) (b/kilograms 0))))))
+    (is (= (b/kilograms 0) (b/max (b// (b/kilograms 1) -3) (b/kilograms 0)))))
+  (testing "dividing by zero throws"
+    (is (thrown-with-msg? js/Error #"Divide by zero" (b// 1 0)))
+    (is (thrown-with-msg? js/Error #"Divide by zero" (b// 0 0)))
+    (is (thrown-with-msg? js/Error #"Divide by zero" (b// (b// 1 3) 0)))
+    (is (thrown-with-msg? js/Error #"Divide by zero" (b// (b/meters 1) 0)))
+    (is (thrown-with-msg? js/Error #"Divide by zero" (b// (b/meters 1) (b/seconds 0))))
+    (is (= 0 (b// 0 3)))))
 
 (deftest nil-handling
   (is (thrown? js/Error (b/measure nil)))

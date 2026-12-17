@@ -162,7 +162,7 @@
 
 (defn <
   ([_] true)
-  ([x y] (neg? (compare x y)))
+  ([x y] (neg? (nums/compare* x y)))
   ([x y & more]
    (if (< x y)
      (if (next more)
@@ -172,7 +172,7 @@
 
 (defn >
   ([_] true)
-  ([x y] (pos? (compare x y)))
+  ([x y] (pos? (nums/compare* x y)))
   ([x y & more]
    (if (> x y)
      (if (next more)

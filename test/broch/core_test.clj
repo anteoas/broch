@@ -98,7 +98,9 @@
 (deftest comparison
   (is (= #broch/quantity[1000 "m"] #broch/quantity[1 "km"]))
   (is (b/< #broch/quantity[1 "ft"] #broch/quantity[1 "m"]))
-  (is (b/> #broch/quantity[1 "h"] #broch/quantity[1 "min"])))
+  (is (b/> #broch/quantity[1 "h"] #broch/quantity[1 "min"]))
+  (testing "different measures can't be compared"
+    (is (thrown? ExceptionInfo (b/< (b/meters 1) (b/seconds 2))))))
 
 (deftest arithmetic
   (are [x y] (= x y)
